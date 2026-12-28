@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Types live in the core namespaces (MicroSugar.Mxui.Composition.*), like Prism.Wpf does for Prism.*. -->
+    <RootNamespace>MicroSugar.Mxui.Composition</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <PackageId>Mxui.Composition.Mxui</PackageId>
+    <Description>mxui adapter for Mxui.Composition: overlay and native-window dialogs, DrawingContentControl regions, CompositionApplication.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mxui.Core" />
+    <PackageReference Include="Mxui.Render" />
+    <PackageReference Include="Mxui.DrawControls" />
+    <PackageReference Include="Mxui.Controls" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MicroSugar.Mxui.Composition\MicroSugar.Mxui.Composition.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MicroSugar.Mxui.Composition.Mxui.Tests" />
+  </ItemGroup>
+</Project>

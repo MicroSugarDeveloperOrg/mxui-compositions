@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <MxuiRenderMode Condition="'$(MxuiRenderMode)' == ''">NativeGpu</MxuiRenderMode>
+    <MxuiEnableVulkan>false</MxuiEnableVulkan>
+  </PropertyGroup>
+</Project>

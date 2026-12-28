@@ -1,0 +1,24 @@
+<Project Sdk="Mxui.Sdk/1.0.0-rc.1">
+	<PropertyGroup>
+		<RootNamespace>CompositionSample</RootNamespace>
+		<ApplicationId>com.microsugar.compositionsample</ApplicationId>
+		<MxuiEnableHotReload Condition="'$(Configuration)' == 'Debug' and '$(PublishAot)' != 'true' and '$(RunAOTCompilation)' != 'true'">true</MxuiEnableHotReload>
+		<!-- The Mxui SDK supplies explicit package versions from the repository default. -->
+		<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+	</PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mxui.CSharpMarkup" Version="$(MxuiVersion)" Condition="'$(MxuiSourceRoot)' == ''" />
+    <ProjectReference Include="$(MxuiSourceRoot)/Source/Core/Mxui.CSharpMarkup/Mxui.CSharpMarkup.csproj" Condition="'$(MxuiSourceRoot)' != ''" />
+  </ItemGroup>
+
+  <!-- Shared code must compile on every platform: drop the WinForms host's global usings (DialogResult, Point…). -->
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <!-- One composition layer for every platform. iOS, Android and Wasm have one window, so native dialogs use the overlay there. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MicroSugar.Mxui.Composition.Mxui\MicroSugar.Mxui.Composition.Mxui.csproj" />
+  </ItemGroup>
+</Project>
