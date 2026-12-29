@@ -43,7 +43,7 @@ dotnet test tests/MicroSugar.Mxui.Composition.Mxui.Tests
 dotnet run --project samples/CompositionSample/CompositionSample.csproj -p:MxuiPlatform=WinForms
 ```
 
-示例程序其他平台：`-p:MxuiPlatform=WinUI`、`GTK3`、`GTK4`、`macOS`（需要 macos workload，并在 Mac 上运行）。Windows 上运行 GTK3 需要把 `%LOCALAPPDATA%\Gtk.24.24` 加进 PATH。
+示例程序其他平台：`-p:MxuiPlatform=WinUI`、`GTK3`、`GTK4`、`macOS`（需要 macos workload，并在 Mac 上运行）。Windows 上运行 GTK3 需要把 `%LOCALAPPDATA%\Gtk\3.24.24` 加进 PATH。
 
 示例的自测模式：设置环境变量 `MXUI_COMPOSITION_SELFTEST=<日志路径>` 后启动，会依次执行导航、overlay 对话框、原生窗口对话框、`ShowDialogAsync`、`ShowDialogBlocking`（仅限有嵌套循环的桌面平台），把结果写进日志后退出。另设 `MXUI_COMPOSITION_SELFTEST_EXIT=1` 时，在阻塞对话框打开期间关闭所有窗口，检查应用仍能正常退出。
 
