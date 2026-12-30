@@ -3,7 +3,7 @@
 [Mxui](https://github.com/MicroSugarDeveloperOrg/mxui) 的组合层，接口与 **Prism 8** 同形：Dialog、Region Navigation、Module、DI、EventAggregator、View↔ViewModel。
 适用于从 WPF + Prism 8 迁移对话框、区域导航、模块、依赖注入和事件聚合的 Mxui 应用。
 
-- 默认依赖 Mxui `1.0.0-rc.1`。安装 `Mxui.Composition` 使用纯组合服务，安装 `Mxui.Composition.Mxui` 接入 Mxui 窗口。所有平台都用这两个包，没有平台包。
+- 从 `1.0.0-rc.3` 起与 Mxui 用同一个版本号，请选相同的版本。安装 `Mxui.Composition` 使用纯组合服务，安装 `Mxui.Composition.Mxui` 接入 Mxui 窗口。所有平台都用这两个包，没有平台包。
 - 全部可裁剪 / NativeAOT（`IsAotCompatible=true`，分析器警告当错误）；不做程序集扫描、不按命名约定找 ViewModel。
 - DI 底层是 `Microsoft.Extensions.DependencyInjection`。
 
@@ -142,6 +142,6 @@ Esc、主题关闭按钮、原生窗口标题栏的关闭按钮都会先询问 `
 
 ## 依赖的 Mxui 版本
 
-- **日常开发**：直接构建和测试，默认从 NuGet 还原 `Directory.Build.props` 中登记的 Mxui 版本。本库有自己的版本号。默认版本是 `0.1.0-preview.7`。
+- **日常开发**：直接构建和测试，默认从 NuGet 还原 `Directory.Build.props` 中登记的 Mxui 版本。本库与 Mxui 用同一个版本号，每次发布一起更新。
 - **与 Mxui 的源码一起验证**：运行 `pwsh ./scripts/test-mxui-source.ps1 -MxuiSourceRoot <mxui 目录> -Platform WinForms`。也可在单条 `dotnet build` 或 `dotnet test` 中传 `-p:MxuiSourceRoot=<mxui 目录>`，或设置 `MXUI_SOURCE_ROOT`。只在显式指定路径时切换源码。示例的样式编译由 Mxui SDK 调用同一检出的编译器。
 - **打包**：用 `dotnet pack <项目> -c Release -p:Version=<本库版本> -p:MxuiVersion=<Mxui 版本> -p:RestoreSources=<NuGet 源>`。打包后核对 `.nuspec` 中的 Mxui 依赖，无需改项目文件。
