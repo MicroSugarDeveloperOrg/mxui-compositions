@@ -64,7 +64,8 @@ public interface IDialogAware
 /// <summary>Optional asynchronous close confirmation for a dialog view or view model.</summary>
 /// <remarks>
 /// The service starts confirmation on the dialog's UI context. A declined or failed confirmation keeps the
-/// dialog open. Repeated close requests are ignored while confirmation is pending.
+/// dialog open. If another result is requested while confirmation is pending, approval closes with
+/// the latest result. A decline or failure starts a new confirmation for that result.
 /// </remarks>
 public interface IDialogAwareAsync : IDialogAware
 {

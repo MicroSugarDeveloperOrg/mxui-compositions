@@ -6,6 +6,7 @@ namespace MicroSugar.Mxui.Composition.Services.Dialogs;
 internal sealed class DialogCloseConfirmation(IDialogWindow window, IDialogAwareAsync guard, SynchronizationContext uiContext)
 {
     private bool _pending;
+    private IDialogResult? _queuedResult;
     private bool _replaying;
     private bool _closed;
     private CancelEventArgs? _replayArgs;
@@ -25,11 +26,21 @@ internal sealed class DialogCloseConfirmation(IDialogWindow window, IDialogAware
         QueueConfirmation(null);
     }
 
-    public void OnClosed() => _closed = true;
+    public void OnClosed()
+    {
+        _closed = true;
+        _queuedResult = null;
+    }
 
     private void QueueConfirmation(IDialogResult? result)
     {
-        if (_closed || _pending) return;
+        if (_closed || _replaying) return;
+        if (_pending)
+        {
+            // A title-bar close carries no result and must not displace a view-model request.
+            if (result is not null) _queuedResult = result;
+            return;
+        }
 
         _pending = true;
         // Defer past Closing and any overlay deferral. RequestClose also reaches the guard
@@ -66,12 +77,16 @@ internal sealed class DialogCloseConfirmation(IDialogWindow window, IDialogAware
     private void CompleteConfirmation(bool approved, IDialogResult? result)
     {
         if (_closed) return;
+        var queued = _queuedResult;
+        _queuedResult = null;
         if (!approved)
         {
             _pending = false;
+            if (queued is not null) QueueConfirmation(queued);
             return;
         }
 
+        result = queued ?? result;
         var previousResult = window.Result;
         if (result is not null) window.Result = result;
         _replaying = true;

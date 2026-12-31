@@ -233,7 +233,7 @@ public sealed class MxuiAdapterTests
         _shell.Settle();
         Assert.IsTrue(window.IsOpen);
         Assert.IsNull(result);
-        Assert.AreEqual(1, viewModel.Confirmations);
+        Assert.AreEqual(2, viewModel.Confirmations, "The declined theme close must not discard the pending No request.");
 
         viewModel.AllowClose = true;
         Assert.IsTrue(window.Popup.DismissFromKey(new KeyEventArgs(Key.Escape)));
@@ -241,6 +241,7 @@ public sealed class MxuiAdapterTests
         context.Drain();
         _shell.Settle();
         Assert.IsFalse(window.IsOpen);
+        Assert.AreEqual(3, viewModel.Confirmations, "Escape starts a fresh confirmation after both declines.");
         Assert.AreEqual(ButtonResult.None, result!.Result);
     }
 

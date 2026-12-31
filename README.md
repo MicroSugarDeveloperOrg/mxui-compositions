@@ -101,7 +101,7 @@ Esc、主题关闭按钮、原生窗口标题栏的关闭按钮都会先询问 `
 
 需要“等对话框关闭再往下走”的代码，在 mxui 上改用 `await dialogService.ShowDialogAsync(name, parameters, windowName)`（所有平台都正确）。
 
-需要异步确认关闭时，由对话框 ViewModel 或视图实现新增的 `IDialogAwareAsync`，在 `ValueTask<bool> CanCloseDialogAsync()` 内等待确认框。实现该接口后，关闭按钮、Esc 和 `RequestClose` 统一等待异步确认。拒绝时窗口保留，确认期间只处理首次请求。失败时窗口保留并记录诊断。普通 `IDialogAware` 继续用同步的 `CanCloseDialog()`。使用自定义宿主时，须在 UI 线程调用对话框服务，并提供会向该线程排队的 `SynchronizationContext`。
+需要异步确认关闭时，由对话框 ViewModel 或视图实现新增的 `IDialogAwareAsync`，在 `ValueTask<bool> CanCloseDialogAsync()` 内等待确认框。实现该接口后，关闭按钮、Esc 和 `RequestClose` 统一等待异步确认。确认期间若又收到带结果的 `RequestClose`，只保留最后一个结果。确认通过时用该结果关闭；拒绝或确认失败时窗口保持打开，若有新请求则为它重新确认一次。确认失败会记录诊断。普通 `IDialogAware` 继续用同步的 `CanCloseDialog()`。使用自定义宿主时，须在 UI 线程调用对话框服务，并提供会向该线程排队的 `SynchronizationContext`。
 
 把 WPF 中“回调写标志、`ShowDialog` 返回后读取”的逻辑改为读取 `await ShowDialogAsync` 的结果。UI 线程上的 `.Wait()`、`.Result` 和 `.GetAwaiter().GetResult()` 会阻塞关闭动作本身。
 

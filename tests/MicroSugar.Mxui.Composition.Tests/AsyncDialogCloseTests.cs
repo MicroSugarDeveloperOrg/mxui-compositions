@@ -31,14 +31,14 @@ public sealed class AsyncConfirmDialogView : FakeView, IDialogAwareAsync
 public sealed class AsyncDialogCloseTests : CompositionTestBase
 {
     [TestMethod]
-    public void PendingConfirmationCoalescesRequestsAndKeepsFirstResult()
+    public void PendingConfirmationCoalescesRequestsAndKeepsLastResult()
     {
         using var context = new TestUiContext();
         var order = new List<string>();
         var (window, view) = Open(context, result =>
         {
-            Assert.AreEqual(ButtonResult.Yes, result.Result);
-            Assert.AreEqual(21, result.Parameters.GetValue<int>("Id"));
+            Assert.AreEqual(ButtonResult.Cancel, result.Result);
+            Assert.AreEqual(42, result.Parameters.GetValue<int>("Id"));
             order.Add("Callback");
         });
         window.Closed += (_, _) => { Assert.IsTrue(view.Closed); order.Add("Closed"); };
@@ -53,7 +53,7 @@ public sealed class AsyncDialogCloseTests : CompositionTestBase
         Assert.IsTrue(window.IsOpen);
         Assert.AreEqual(1, view.Confirmations);
         Assert.AreSame(context, view.GuardContext);
-        view.Close(ButtonResult.Cancel);
+        view.Close(ButtonResult.Cancel, new DialogParameters { { "Id", 42 } });
         window.Close();
 
         view.Choice.SetResult(true);
@@ -65,6 +65,86 @@ public sealed class AsyncDialogCloseTests : CompositionTestBase
         CollectionAssert.AreEqual(new[] { "Callback", "Closed" }, order);
         Assert.IsNull(window.Content);
     }
+
+    [TestMethod]
+    public void ApprovedTitleBarCloseUsesResultRequestedWhileWaiting()
+    {
+        using var context = new TestUiContext();
+        IDialogResult? observed = null;
+        var (window, view) = Open(context, result => observed = result);
+        window.Close();
+        context.RunNext();
+        view.Close(ButtonResult.OK);
+        Assert.IsNull(window.Result);
+        view.Choice.SetResult(true);
+        context.RunNext();
+
+        Assert.AreEqual(ButtonResult.OK, observed!.Result);
+        Assert.AreEqual(1, view.Confirmations);
+        Assert.IsFalse(window.IsOpen);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void DeclinedOrFailedConfirmationAsksAgainForLatestRequest(bool fail)
+    {
+        using var context = new TestUiContext();
+        IDialogResult? observed = null;
+        var (window, view) = Open(context, result => observed = result);
+        window.Close();
+        context.RunNext();
+        var first = view.Choice;
+        view.Choice = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        view.Close(ButtonResult.No);
+        view.Close(ButtonResult.Yes, new DialogParameters { { "Id", 42 } });
+        window.Close(); // No result: must not erase the pending request.
+        if (fail) first.SetException(new InvalidOperationException("Confirmation failed."));
+        else first.SetResult(false);
+        context.RunNext();
+
+        Assert.IsTrue(window.IsOpen);
+        Assert.IsNull(window.Result);
+        Assert.IsNull(observed);
+        Assert.AreEqual(1, view.Confirmations);
+        Assert.IsTrue(context.HasPendingWork, "The latest request needs its own confirmation.");
+        context.RunNext();
+        Assert.AreEqual(2, view.Confirmations);
+        Assert.AreSame(context, view.GuardContext);
+        Assert.IsNull(window.Result);
+        view.Choice.SetResult(true);
+        context.RunNext();
+
+        Assert.IsFalse(window.IsOpen);
+        Assert.AreEqual(ButtonResult.Yes, observed!.Result);
+        Assert.AreEqual(42, observed.Parameters.GetValue<int>("Id"));
+        Assert.AreEqual(2, view.Confirmations);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ClosedWindowDiscardsPendingResultAndLateDecision(bool approve)
+    {
+        using var context = new TestUiContext();
+        var callbacks = 0;
+        var (window, view) = Open(context, _ => callbacks++);
+        window.Close();
+        context.RunNext();
+        view.Close(ButtonResult.Yes);
+        window.Closing += (_, args) => args.Cancel = false; // Host forces closure.
+        window.Close();
+        Assert.IsTrue(view.Closed);
+        view.Choice.SetResult(approve);
+        context.RunNext();
+
+        Assert.AreEqual(1, callbacks);
+        Assert.AreEqual(ButtonResult.None, window.Result!.Result);
+        Assert.AreEqual(2, window.CloseAttempts);
+        Assert.AreEqual(1, view.Confirmations);
+        Assert.IsFalse(context.HasPendingWork);
+    }
+
 
     [TestMethod]
     public void DeclinedRequestDoesNotBecomeResultForLaterTitleBarClose()
@@ -179,6 +259,8 @@ public sealed class AsyncDialogCloseTests : CompositionTestBase
             _queue.Enqueue((callback, state));
             _ready.Release();
         }
+
+        public bool HasPendingWork => !_queue.IsEmpty;
 
         public void WaitForPost() => Assert.IsTrue(_ready.Wait(TimeSpan.FromSeconds(5)), "Expected work on the UI context.");
 
